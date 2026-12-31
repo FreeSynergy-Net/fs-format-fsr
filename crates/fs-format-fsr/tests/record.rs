@@ -1,6 +1,6 @@
 //! Pattern: none (test). The reader of the self-record: closed keys, bounded values, a missing key is "not listed", faults are all listed.
 
-use fs_format_fsr::{parse, Record, MAX_DESCRIPTION, MAX_TITLE};
+use fs_format_fsr::{MAX_DESCRIPTION, MAX_TITLE, Record, parse};
 
 const MIN: &str = "format = \"fsr/1\"\nname = \"fs-a\"\ndisplay = \"a\"\n";
 
@@ -78,4 +78,33 @@ fn a_program_or_module_repo_states_no_catalog_key_and_a_key_needs_its_kind() {
     }
     // a catalog key without a kind is refused (stricter: nobody knows whether a description file exists)
     assert!(parse(&format!("{MIN}title = \"T\"\n")).is_err());
+}
+
+#[test]
+fn invisible_format_characters_are_refused_in_title_and_description_and_a_title_is_one_line() {
+    for bad in [
+        "\u{202E}", "\u{200B}", "\u{200F}", "\u{FEFF}", "\u{2066}", "\u{00AD}",
+    ] {
+        for key in ["title", "description"] {
+            let text = format!("{MIN}kind = \"tool\"\n{key} = \"a{bad}b\"\n");
+            assert!(parse(&text).is_err(), "{key} {bad:?}");
+        }
+    }
+    assert!(parse(&format!("{MIN}kind = \"tool\"\ntitle = \"a\\nb\"\n")).is_err());
+    assert!(parse(&format!("{MIN}kind = \"tool\"\ndescription = \"a\\nb\"\n")).is_ok());
+}
+
+#[test]
+fn a_parse_error_is_one_line() {
+    let faults = parse("format = \n\nname =").unwrap_err();
+    assert_eq!(faults.len(), 1);
+    assert!(!faults[0].contains('\n'), "{faults:?}");
+}
+
+#[test]
+fn this_repo_carries_its_own_record_and_it_parses() {
+    let text = include_str!("../../../.fs/repo.toml");
+    let r = parse(text).expect("the record of this repo");
+    assert_eq!(r.name, "fs-format-fsr");
+    assert_eq!(r.kind.as_deref(), Some("format"));
 }

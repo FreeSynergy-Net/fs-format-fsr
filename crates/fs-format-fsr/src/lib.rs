@@ -1,4 +1,4 @@
-//! `fs-format-fsr`: the self-record of a repo, `.fs/repo.toml`, format `fsr/1` (decentral line, A1 rows 15219 and 15266).
+//! `fs-format-fsr`: the self-record of a repo, `.fs/repo.toml`, format `fsr/1`.
 //!
 //! Every repo says about itself what only it can say; tools DISCOVER repos by reading these records and nobody keeps a master list. A catalog (installer
 //! library, format directory, program list) is a VIEW built from the records and the index releases, never a source of facts. The reader is pure: text in,
@@ -8,6 +8,7 @@
 //!
 //! Pattern: Value Object + pure Parser (no file, no clock, no network).
 
+use fs_core_characters::is_format_character;
 use serde::Deserialize;
 
 /// The format word every record names.
@@ -65,15 +66,23 @@ pub fn plain(text: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn text_fault(what: &str, text: &str, longest: usize) -> Option<String> {
+fn text_fault(what: &str, text: &str, longest: usize, one_line: bool) -> Option<String> {
     if text.trim().is_empty() {
         return Some(format!("{what} is empty"));
     }
     if text.chars().count() > longest {
         return Some(format!("{what} is longer than {longest} characters"));
     }
-    if text.chars().any(|c| c.is_control() && c != '\n') {
-        return Some(format!("{what} has a control character"));
+    if one_line && text.contains('\n') {
+        return Some(format!("{what} is one line"));
+    }
+    if text
+        .chars()
+        .any(|c| (c.is_control() && c != '\n') || is_format_character(c))
+    {
+        return Some(format!(
+            "{what} has a control or invisible format character (direction marks, zero-width characters)"
+        ));
     }
     None
 }
@@ -83,7 +92,12 @@ fn text_fault(what: &str, text: &str, longest: usize) -> Option<String> {
 /// # Errors
 /// Every fault, each as one line; a record with a fault is not used.
 pub fn parse(text: &str) -> Result<Record, Vec<String>> {
-    let record: Record = toml::from_str(text).map_err(|e| vec![format!("does not parse: {e}")])?;
+    let record: Record = toml::from_str(text).map_err(|e| {
+        vec![format!(
+            "does not parse: {}",
+            e.message().replace('\n', " ")
+        )]
+    })?;
     let mut faults = Vec::new();
     if record.format != FORMAT {
         faults.push(format!("format is {:?}, not {FORMAT:?}", record.format));
@@ -121,10 +135,15 @@ pub fn parse(text: &str) -> Result<Record, Vec<String>> {
         }
     }
     if let Some(title) = &record.title {
-        faults.extend(text_fault("title", title, MAX_TITLE));
+        faults.extend(text_fault("title", title, MAX_TITLE, true));
     }
     if let Some(description) = &record.description {
-        faults.extend(text_fault("description", description, MAX_DESCRIPTION));
+        faults.extend(text_fault(
+            "description",
+            description,
+            MAX_DESCRIPTION,
+            false,
+        ));
     }
     if faults.is_empty() {
         Ok(record)

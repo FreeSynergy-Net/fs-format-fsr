@@ -1,10 +1,24 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-format-fsr"]
+members = ["crates/*"]
 
 [workspace.package]
-version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
 authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-format-fsr"
-edition = "2021"
-license = "MIT OR Apache-2.0"
+publish = ["freesynergy"]
+version = "0.0.1"
+
+[workspace.dependencies]
+fs-core-characters = { version = "0.5.0", registry = "freesynergy" }
+serde = { version = "1", default-features = false, features = ["derive"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }

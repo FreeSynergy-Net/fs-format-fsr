@@ -1,0 +1,7 @@
+format = "fsr/1"
+name = "fs-format-fsr"
+display = "repo-record"
+kind = "format"
+title = "The self-record of a repo"
+icon = "file-text"
+description = "The reader of .fs/repo.toml: every repo says its own name, display name and catalog entry."
