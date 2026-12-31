@@ -6,3 +6,4 @@
 - [ ] Every repo gets its `.fs/repo.toml` (one head per repo; the creating step writes it).
 - [ ] A text object reader for `title` and `description` (texts are objects) once the record needs a language.
 - [ ] The row that parses the own record reads `../../../.fs/repo.toml` outside the crate folder, so the packaged crate's tests do not build: fix at the 0.0.1 release (workspace-level check or include the file).
+- [ ] K1 (A2 15310): bound the whole text before `toml::from_str` (for example 4 KiB, one fault); before the first tag.
