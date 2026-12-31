@@ -11,6 +11,8 @@ pub const FORMAT: &str = "fsr/1";
 pub const PATH: &str = ".fs/repo.toml";
 /// The longest `title` in characters.
 pub const MAX_TITLE: usize = 80;
+/// The longest text of a whole record in bytes: a record is a few lines, never a document (checked before the text is parsed).
+pub const MAX_TEXT: usize = 4096;
 /// The longest `description` in characters.
 pub const MAX_DESCRIPTION: usize = 500;
 
@@ -86,6 +88,9 @@ fn text_fault(what: &str, text: &str, longest: usize, one_line: bool) -> Option<
 /// # Errors
 /// Every fault, each as one line; a record with a fault is not used.
 pub fn parse(text: &str) -> Result<Record, Vec<String>> {
+    if text.len() > MAX_TEXT {
+        return Err(vec![format!("the record is longer than {MAX_TEXT} bytes")]);
+    }
     let record: Record = toml::from_str(text).map_err(|e| {
         vec![format!(
             "does not parse: {}",

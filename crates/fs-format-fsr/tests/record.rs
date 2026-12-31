@@ -1,6 +1,6 @@
 //! Pattern: none (test). The reader of the self-record: closed keys, bounded values, a missing key is "not listed", faults are all listed.
 
-use fs_format_fsr::{MAX_DESCRIPTION, MAX_TITLE, Record, parse};
+use fs_format_fsr::{MAX_DESCRIPTION, MAX_TEXT, MAX_TITLE, Record, parse};
 
 const MIN: &str = "format = \"fsr/1\"\nname = \"fs-a\"\ndisplay = \"a\"\n";
 
@@ -102,9 +102,24 @@ fn a_parse_error_is_one_line() {
 }
 
 #[test]
+fn the_whole_text_is_bounded_before_it_is_parsed() {
+    let long = format!("{MIN}# {}\n", "x".repeat(MAX_TEXT));
+    let faults = parse(&long).unwrap_err();
+    assert_eq!(faults.len(), 1, "{faults:?}");
+    assert!(faults[0].contains("longer than"), "{faults:?}");
+    assert!(parse(&format!("{MIN}# {}\n", "x".repeat(100))).is_ok());
+}
+
+#[test]
 fn this_repo_carries_its_own_record_and_it_parses() {
-    let text = include_str!("../../../.fs/repo.toml");
-    let r = parse(text).expect("the record of this repo");
+    // in the repo the record stands two folders above the crate; a packaged crate has no workspace around it and has nothing to read
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if !root.join("Cargo.toml").is_file() {
+        return;
+    }
+    let text =
+        std::fs::read_to_string(root.join(".fs/repo.toml")).expect("the record of this repo");
+    let r = parse(&text).expect("the record of this repo parses");
     assert_eq!(r.name, "fs-format-fsr");
     assert_eq!(r.kind.as_deref(), Some("format"));
 }

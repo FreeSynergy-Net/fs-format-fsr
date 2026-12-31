@@ -12,4 +12,4 @@
 
 mod record;
 
-pub use record::{FORMAT, KINDS, MAX_DESCRIPTION, MAX_TITLE, PATH, Record, parse, plain};
+pub use record::{FORMAT, KINDS, MAX_DESCRIPTION, MAX_TEXT, MAX_TITLE, PATH, Record, parse, plain};
