@@ -1,0 +1,16 @@
+[package]
+name = "fs-format-fsr"
+description = "The self-record of a repo (.fs/repo.toml, format fsr/1): closed keys, bounded values, a pure reader; the tools discover repos by reading it"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = ["freesynergy"]
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
